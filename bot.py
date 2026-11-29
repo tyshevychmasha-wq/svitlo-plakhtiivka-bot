@@ -85,6 +85,7 @@ def main():
 
     state_file = "last_schedule.txt"
     morning_file = "last_morning.txt"
+    first_run = not os.path.exists(state_file)
 
     old_date = ""
     old_digest = ""
@@ -103,7 +104,7 @@ def main():
     is_morning = now.hour == 8 and last_morning != today
     changed = old_date == today and digest != old_digest
 
-    if not is_morning and not changed:
+    if not (is_morning or changed or first_run):
         print("Змін немає. Повідомлення не потрібне.")
         return
 
