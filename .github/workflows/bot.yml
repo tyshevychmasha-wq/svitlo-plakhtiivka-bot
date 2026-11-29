@@ -33,6 +33,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add last_schedule.txt
+          git add last_schedule.txt last_morning.txt
           git diff --cached --quiet || git commit -m "Update bot state"
           git push
