@@ -75,22 +75,36 @@ def get_schedule():
 
     return message
 
+
 def main():
     message = get_schedule()
     digest = hashlib.sha256(message.encode()).hexdigest()
 
-    state_file = "last_schedule.txt"
+    now = datetime.now(TZ)
+    today = now.strftime("%Y-%m-%d")
 
+    state_file = "last_schedule.txt"
+    morning_file = "last_morning.txt"
+
+    old_date = ""
     old_digest = ""
+
     if os.path.exists(state_file):
         with open(state_file, "r") as f:
-            old_digest = f.read().strip()
+            parts = f.read().strip().split("|", 1)
+            if len(parts) == 2:
+                old_date, old_digest = parts
 
-    now = datetime.now(TZ)
-    is_morning = now.hour == 8
+    last_morning = ""
+    if os.path.exists(morning_file):
+        with open(morning_file, "r") as f:
+            last_morning = f.read().strip()
 
-    if digest == old_digest and not is_morning:
-        print("Графік не змінився. Публікація не потрібна.")
+    is_morning = now.hour == 8 and last_morning != today
+    changed = old_date == today and digest != old_digest
+
+    if not is_morning and not changed:
+        print("Змін немає. Повідомлення не потрібне.")
         return
 
     response = requests.post(
@@ -105,9 +119,14 @@ def main():
         raise RuntimeError(result)
 
     with open(state_file, "w") as f:
-        f.write(digest)
+        f.write(f"{today}|{digest}")
+
+    if is_morning:
+        with open(morning_file, "w") as f:
+            f.write(today)
 
     print("Графік успішно опубліковано!")
+
 
 if __name__ == "__main__":
     main()
