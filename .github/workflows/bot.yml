@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: svitlo-plakhtiivka
+  cancel-in-progress: false
+
 jobs:
   send:
     runs-on: ubuntu-latest
