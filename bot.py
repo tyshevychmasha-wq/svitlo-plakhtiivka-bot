@@ -206,7 +206,6 @@ def main():
         if event_id in sent:
             continue
 
-        # При першому запуску не відправляємо старі події
         if first_event_run and now >= event_time:
             sent.add(event_id)
             sent.add(warning_id)
@@ -220,7 +219,6 @@ def main():
 
         warning_time = event_time - timedelta(minutes=15)
 
-        # Попередження за 15 хвилин
         if (
             warning_time <= now < event_time
             and warning_id not in sent
@@ -242,7 +240,6 @@ def main():
             send_message(text)
             sent.add(warning_id)
 
-        # Повідомлення в момент події
         if now >= event_time:
             if kind == "off":
                 text = (
@@ -270,4 +267,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-```
