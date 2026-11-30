@@ -1,4 +1,4 @@
-
+```python
 import os
 import requests
 import hashlib
@@ -85,19 +85,20 @@ def get_schedule():
     for start, end, status in merged:
         if status == "yes":
             lines.append(
-                f"🟢 {fmt(start)}–{fmt(end)} | Світло є"
+                f"🟢 {fmt(start)}–{fmt(end)} — світло є"
             )
         else:
             lines.append(
-                f"🔴 {fmt(start)}–{fmt(end)} | Світла немає"
+                f"🔴 {fmt(start)}–{fmt(end)} — світла немає"
             )
 
     message = (
-        "🔌 ГРАФІК ВІДКЛЮЧЕНЬ — ПЛАХТІЇВКА\n"
-        f"📅 Дата: {date_text}\n"
-        "⚡ Черга: 5.2\n\n"
+        "🔌 Графік світла — Плахтіївка\n"
+        f"📅 {date_text}\n"
+        "⚡ Черга 5.2\n\n"
         + "\n".join(lines)
-        + "\n\nℹ️ Графік може змінюватися протягом дня."
+        + "\n\n"
+        "ℹ️ Графік може змінюватися протягом дня."
     )
 
     return message, schedule_date, slots
@@ -205,7 +206,7 @@ def main():
         if event_id in sent:
             continue
 
-        # При першому запуску не отправляем старые события
+        # При першому запуску не відправляємо старі події
         if first_event_run and now >= event_time:
             sent.add(event_id)
             sent.add(warning_id)
@@ -219,21 +220,21 @@ def main():
 
         warning_time = event_time - timedelta(minutes=15)
 
-        # Предупреждение за 15 минут
+        # Попередження за 15 хвилин
         if (
             warning_time <= now < event_time
             and warning_id not in sent
         ):
             if kind == "off":
                 text = (
-                    "⚠️ УВАГА!\n"
+                    "⚠️ Невелике нагадування\n\n"
                     f"Через 15 хвилин, о {fmt(minute)}, "
-                    "за графіком очікується відключення світла.\n"
-                    f"💡 Орієнтовне включення — {next_time}."
+                    "за графіком має зникнути світло.\n"
+                    f"💡 Орієнтовно світло буде о {next_time}."
                 )
             else:
                 text = (
-                    "⚠️ УВАГА!\n"
+                    "💡 Невелике нагадування\n\n"
                     f"Через 15 хвилин, о {fmt(minute)}, "
                     "за графіком має з'явитися світло."
                 )
@@ -241,18 +242,18 @@ def main():
             send_message(text)
             sent.add(warning_id)
 
-        # Уведомление в момент события или при ближайшей проверке
+        # Повідомлення в момент події
         if now >= event_time:
             if kind == "off":
                 text = (
-                    "🔴 ЗА ГРАФІКОМ ПОЧАЛОСЯ ВІДКЛЮЧЕННЯ!\n"
-                    f"🕒 Час початку — {fmt(minute)}.\n"
-                    f"💡 Орієнтовне включення — {next_time}."
+                    "🔴 Світло за графіком вимкнули\n\n"
+                    f"🕒 Час початку — {fmt(minute)}\n"
+                    f"💡 Орієнтовно світло буде о {next_time}."
                 )
             else:
                 text = (
-                    "🟢 ЗА ГРАФІКОМ МАЄ З'ЯВИТИСЯ СВІТЛО!\n"
-                    f"🕒 Час включення — {fmt(minute)}.\n"
+                    "🟢 Світло за графіком має з'явитися\n\n"
+                    f"🕒 Час включення — {fmt(minute)}\n"
                     f"🔴 Наступне відключення — {next_time}."
                 )
 
@@ -269,3 +270,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+```
