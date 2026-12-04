@@ -5,20 +5,26 @@ import hashlib
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+# НАСТРОЙКИ
 DTEK_URL = "https://raw.githubusercontent.com/uapowerguardkit/outage-data-ua/main/data/odesa.json"
-CHAT_ID = "-1001725463535"TOKEN = os.environ["TELEGRAM_TOKEN"]
+CHAT_ID = "-1001725463535"
+TOKEN = os.environ["TELEGRAM_TOKEN"]
 TZ = ZoneInfo("Europe/Kyiv")
 
 
 def send_message(message):
     response = requests.post(
         f"https://api.telegram.org/bot{TOKEN}/sendMessage",
-        data={"chat_id": CHAT_ID, "text": message},
+        data={
+            "chat_id": CHAT_ID,
+            "text": message
+        },
         timeout=20
     )
     response.raise_for_status()
 
     result = response.json()
+
     if not result.get("ok"):
         raise RuntimeError(result)
 
@@ -27,26 +33,46 @@ def fmt(minutes):
     return f"{minutes // 60:02d}:{minutes % 60:02d}"
 
 
+def parse_date(value):
+    value = str(value)
+
+    if value.isdigit():
+        if len(value) == 8:
+            return datetime.strptime(value, "%Y%m%d").date()
+
+        return datetime.fromtimestamp(
+            int(value), TZ
+        ).date()
+
+    return datetime.strptime(
+        value[:10], "%Y-%m-%d"
+    ).date()
+
+
 def get_schedule():
-    r = requests.get(DTEK_URL, timeout=20)
-    r.raise_for_status()
-    dtek = r.json()
+    response = requests.get(DTEK_URL, timeout=20)
+    response.raise_for_status()
+
+    dtek = response.json()
 
     today = str(dtek["fact"]["today"])
+    schedule_date = parse_date(today)
+
     day_data = dtek["fact"]["data"].get(today, {})
+
+    if not day_data:
+        day_data = dtek["fact"]["data"].get(
+            str(int(today)) if today.isdigit() else today,
+            {}
+        )
+
     queue = day_data.get("GPV5.2")
 
     if not isinstance(queue, dict):
-        raise ValueError("Не найден график очереди 5.2")
-
-    if today.isdigit():
-        schedule_date = datetime.fromtimestamp(
-            int(today), TZ
-        ).date()
-    else:
-        schedule_date = datetime.strptime(
-            today, "%Y-%m-%d"
-        ).date()
+        raise ValueError(
+            "Не найден график очереди 5.2. "
+            "Проверь структуру DTEK JSON."
+        )
 
     date_text = schedule_date.strftime("%d.%m.%Y")
 
@@ -75,7 +101,11 @@ def get_schedule():
 
     for start, end, status in slots:
         if merged and merged[-1][2] == status:
-            merged[-1] = (merged[-1][0], end, status)
+            merged[-1] = (
+                merged[-1][0],
+                end,
+                status
+            )
         else:
             merged.append((start, end, status))
 
@@ -132,7 +162,10 @@ def get_events(slots):
 
 def main():
     message, schedule_date, slots = get_schedule()
-    digest = hashlib.sha256(message.encode()).hexdigest()
+
+    digest = hashlib.sha256(
+        message.encode("utf-8")
+    ).hexdigest()
 
     now = datetime.now(TZ)
     today = now.strftime("%Y-%m-%d")
@@ -143,14 +176,14 @@ def main():
 
     first_run = not os.path.exists(state_file)
 
-    old_date = ""
     old_digest = ""
 
     if os.path.exists(state_file):
         with open(state_file, "r", encoding="utf-8") as f:
             parts = f.read().strip().split("|", 1)
+
             if len(parts) == 2:
-                old_date, old_digest = parts
+                old_digest = parts[1]
 
     last_morning = ""
 
@@ -158,8 +191,12 @@ def main():
         with open(morning_file, "r", encoding="utf-8") as f:
             last_morning = f.read().strip()
 
-    daily_due = now.hour >= 8 and last_morning != today
-    changed = old_date == today and digest != old_digest
+    daily_due = (
+        now.hour >= 8
+        and last_morning != today
+    )
+
+    changed = digest != old_digest
 
     if first_run or changed or daily_due:
         send_message(message)
@@ -205,6 +242,8 @@ def main():
         if event_id in sent:
             continue
 
+        # При першому запуску не отправляем
+        # уведомления о событиях, которые уже прошли.
         if first_event_run and now >= event_time:
             sent.add(event_id)
             sent.add(warning_id)
@@ -218,6 +257,7 @@ def main():
 
         warning_time = event_time - timedelta(minutes=15)
 
+        # НАПОМИНАНИЕ ЗА 15 МИНУТ
         if (
             warning_time <= now < event_time
             and warning_id not in sent
@@ -239,6 +279,7 @@ def main():
             send_message(text)
             sent.add(warning_id)
 
+        # СООБЩЕНИЕ О НАЧАЛЕ СОБЫТИЯ
         if now >= event_time:
             if kind == "off":
                 text = (
