@@ -5,8 +5,8 @@ import hashlib
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-DTEK_URL = "https://raw.githubusercontent.com/uapowerguardkit/outage-data-ua/main/data/odesa.json"CHAT_ID = "-1001725463535"
-TOKEN = os.environ["TELEGRAM_TOKEN"]
+DTEK_URL = "https://raw.githubusercontent.com/uapowerguardkit/outage-data-ua/main/data/odesa.json"
+CHAT_ID = "-1001725463535"TOKEN = os.environ["TELEGRAM_TOKEN"]
 TZ = ZoneInfo("Europe/Kyiv")
 
 
